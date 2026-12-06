@@ -156,6 +156,7 @@ jobs:
             --application-name techcake-dev-app \
             --deployment-group-name techcake-dev-blue-green \
             --revision "{\"revisionType\":\"S3\",\"s3Location\":{\"bucket\":\"tc-0054-django2-files-2026\",\"key\":\"codedeploy/${GITHUB_SHA}.zip\",\"bundleType\":\"zip\"}}" \
+            --file-exists-behavior OVERWRITE \
             --description "Dev deployment ${GITHUB_SHA}" \
             --query 'deploymentId' \
             --output text)
@@ -200,3 +201,4 @@ jobs:
 
           echo "ERROR: Dev deployment did not complete within 90 minutes."
           exit 1
+
