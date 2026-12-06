@@ -1,11 +1,10 @@
-
 #!/bin/bash
 set -euo pipefail
 
 AWS_REGION="ap-south-1"
 ECR_REGISTRY="545931886180.dkr.ecr.ap-south-1.amazonaws.com"
 IMAGE_FILE="/opt/techcake-deploy/image_uri.txt"
-ENV_FILE="/run/techcake/app.env"
+ENV_FILE="/etc/techcake/app.env"
 
 if [ ! -f "$IMAGE_FILE" ]; then
     echo "ERROR: Image URI file not found: $IMAGE_FILE"

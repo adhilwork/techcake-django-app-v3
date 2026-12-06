@@ -1,5 +1,4 @@
-
-name: Django CI and ECR CD
+﻿name: Django CI and Dev CD
 
 on:
   push:
@@ -84,7 +83,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::545931886180:role/GitHubActionsECRRole
+          role-to-assume: arn:aws:iam::545931886180:role/techcake-dev-github-deploy-role
           aws-region: ap-south-1
 
       - name: Login to ECR
@@ -123,55 +122,9 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::545931886180:role/GitHubActionsECRRole
+          role-to-assume: arn:aws:iam::545931886180:role/techcake-dev-github-deploy-role
           aws-region: ap-south-1
           role-duration-seconds: 7200
-
-      - name: Run database migrations once
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          TARGET_GROUP_ARN=$(aws elbv2 describe-target-groups \
-            --names TechcakeDjangoV3TG \
-            --query 'TargetGroups[0].TargetGroupArn' \
-            --output text)
-
-          INSTANCE_ID=$(aws elbv2 describe-target-health \
-            --target-group-arn "$TARGET_GROUP_ARN" \
-            --query "TargetHealthDescriptions[?TargetHealth.State=='healthy'] | [0].Target.Id" \
-            --output text)
-
-          if [ -z "$INSTANCE_ID" ] || [ "$INSTANCE_ID" = "None" ]; then
-            echo "ERROR: No healthy production instance found."
-            exit 1
-          fi
-
-          echo "Running migration on production instance: $INSTANCE_ID"
-
-          COMMAND_ID=$(aws ssm send-command \
-            --instance-ids "$INSTANCE_ID" \
-            --document-name "AWS-RunShellScript" \
-            --parameters '{"commands":["docker exec django-v3 python manage.py migrate --noinput"]}' \
-            --query 'Command.CommandId' \
-            --output text)
-
-          aws ssm wait command-executed \
-            --command-id "$COMMAND_ID" \
-            --instance-id "$INSTANCE_ID"
-
-          STATUS=$(aws ssm get-command-invocation \
-            --command-id "$COMMAND_ID" \
-            --instance-id "$INSTANCE_ID" \
-            --query 'Status' \
-            --output text)
-
-          if [ "$STATUS" != "Success" ]; then
-            echo "ERROR: Database migration failed."
-            exit 1
-          fi
-
-          echo "Database migration completed successfully."
 
       - name: Prepare CodeDeploy revision
         shell: bash
@@ -193,17 +146,17 @@ jobs:
           aws s3 cp deployment.zip \
             "s3://tc-0054-django2-files-2026/codedeploy/${GITHUB_SHA}.zip"
 
-      - name: Start CodeDeploy Blue Green deployment
+      - name: Start Dev CodeDeploy Blue Green deployment
         id: deploy
         shell: bash
         run: |
           set -euo pipefail
 
           DEPLOYMENT_ID=$(aws deploy create-deployment \
-            --application-name TechcakeDjangoV3App \
-            --deployment-group-name TechcakeDjangoV3BGGroup \
+            --application-name techcake-dev-app \
+            --deployment-group-name techcake-dev-blue-green \
             --revision "{\"revisionType\":\"S3\",\"s3Location\":{\"bucket\":\"tc-0054-django2-files-2026\",\"key\":\"codedeploy/${GITHUB_SHA}.zip\",\"bundleType\":\"zip\"}}" \
-            --description "GitHub Actions deployment ${GITHUB_SHA}" \
+            --description "Dev deployment ${GITHUB_SHA}" \
             --query 'deploymentId' \
             --output text)
 
@@ -213,16 +166,16 @@ jobs:
           fi
 
           echo "deployment_id=$DEPLOYMENT_ID" >> "$GITHUB_OUTPUT"
-          echo "Started CodeDeploy deployment: $DEPLOYMENT_ID"
+          echo "Started Dev CodeDeploy deployment: $DEPLOYMENT_ID"
 
-      - name: Wait for CodeDeploy result
+      - name: Wait for Dev CodeDeploy result
         shell: bash
         run: |
           set -euo pipefail
 
           DEPLOYMENT_ID="${{ steps.deploy.outputs.deployment_id }}"
 
-          echo "Waiting for CodeDeploy deployment: $DEPLOYMENT_ID"
+          echo "Waiting for Dev deployment: $DEPLOYMENT_ID"
 
           for attempt in $(seq 1 180); do
             STATUS=$(aws deploy get-deployment \
@@ -233,17 +186,17 @@ jobs:
             echo "Attempt $attempt: Deployment status = $STATUS"
 
             if [ "$STATUS" = "Succeeded" ]; then
-              echo "Blue Green deployment completed successfully."
+              echo "Dev Blue Green deployment completed successfully."
               exit 0
             fi
 
             if [ "$STATUS" = "Failed" ] || [ "$STATUS" = "Stopped" ]; then
-              echo "ERROR: CodeDeploy deployment $STATUS."
+              echo "ERROR: Dev CodeDeploy deployment $STATUS."
               exit 1
             fi
 
             sleep 30
           done
 
-          echo "ERROR: Deployment did not complete within 90 minutes."
+          echo "ERROR: Dev deployment did not complete within 90 minutes."
           exit 1
