@@ -1,11 +1,5 @@
 """
 Django settings for the Techcake sample app — v3 (CI/CD-ready).
-
-v2 adds Amazon S3 media storage (via django-storages / boto3). AWS credentials
-are NOT configured here: boto3 uses the default credential chain, which on EC2
-resolves to the attached IAM **instance role**. Never put access keys in this app.
-
-All environment-specific values are read from environment variables. See README.md.
 """
 
 from pathlib import Path
@@ -71,8 +65,6 @@ TEMPLATES = [
 WSGI_APPLICATION = "techcake_site.wsgi.application"
 
 # --- Database -------------------------------------------------------
-# Production: MySQL/MariaDB (Amazon RDS). For running the test suite (locally or
-# in CI) set DB_ENGINE=sqlite — no database server needed.
 if os.environ.get("DB_ENGINE", "mysql").lower() == "sqlite":
     DATABASES = {
         "default": {
@@ -87,15 +79,18 @@ else:
             "NAME": os.environ.get("DB_NAME", "django1"),
             "USER": os.environ.get("DB_USER", "django1_user"),
             "PASSWORD": os.environ.get("DB_PASSWORD", ""),
-            "HOST": os.environ.get("DB_HOST", "127.0.0.1"),  # your RDS endpoint
+            "HOST": os.environ.get("DB_HOST", "127.0.0.1"),
             "PORT": os.environ.get("DB_PORT", "3306"),
-            "OPTIONS": {"charset": "utf8mb4"},
+            "OPTIONS": {
+                "charset": "utf8mb4",
+                "ssl_ca": "/etc/ssl/certs/rds-global-bundle.pem",
+                "ssl_verify_cert": True,
+                "ssl_verify_identity": True,
+            },
         }
     }
 
 # --- Release version -------------------------------------------------
-# Set by your pipeline (e.g. the git commit SHA) so the running app can prove
-# exactly which build it is. Shown on the home page and returned by /health.
 APP_VERSION = os.environ.get("APP_VERSION", "v3-dev")
 
 # --- Passwords ------------------------------------------------------
@@ -113,17 +108,14 @@ USE_I18N = True
 USE_TZ = True
 
 # --- Static & media -------------------------------------------------
-# Static files stay local (collectstatic). Media (uploads) go to S3.
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-# S3 media storage via django-storages. Credentials come from the EC2
-# instance role (the default boto3 chain) — NOT from keys.
 AWS_STORAGE_BUCKET_NAME = os.environ.get("AWS_STORAGE_BUCKET_NAME", "")
 AWS_S3_REGION_NAME = os.environ.get("AWS_S3_REGION_NAME", "")
 AWS_S3_FILE_OVERWRITE = False
-AWS_DEFAULT_ACL = None          # rely on the bucket's own policy/ownership
-AWS_QUERYSTRING_AUTH = True     # serve private objects via signed URLs
+AWS_DEFAULT_ACL = None
+AWS_QUERYSTRING_AUTH = True
 
 STORAGES = {
     "default": {
@@ -137,9 +129,6 @@ STORAGES = {
 MEDIA_URL = "/media/"
 
 # --- Cache (Redis) --------------------------------------------------
-# When REDIS_URL is set (e.g. redis://redis:6379/0 in the Compose stack)
-# the app uses Redis; otherwise it falls back to a local in-memory cache so
-# it still runs without Redis. The visit counter on the home page uses this.
 REDIS_URL = os.environ.get("REDIS_URL", "")
 if REDIS_URL:
     CACHES = {

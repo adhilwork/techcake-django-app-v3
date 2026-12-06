@@ -1,9 +1,9 @@
-
 #!/bin/bash
 set -euo pipefail
 
 IMAGE_FILE="/opt/techcake-deploy/image_uri.txt"
 HEALTH_URL="http://127.0.0.1:8000/health"
+HEALTH_HOST="dev-app.tc-0054.nixlabs.in"
 
 if [ ! -f "$IMAGE_FILE" ]; then
     echo "ERROR: Image URI file not found"
@@ -19,7 +19,8 @@ if [[ ! "$EXPECTED_VERSION" =~ ^[a-f0-9]{40}$ ]]; then
 fi
 
 for attempt in $(seq 1 30); do
-    if RESPONSE="$(curl -fsS --max-time 5 "$HEALTH_URL")" &&
+    if RESPONSE="$(curl -fsS --max-time 5 \
+        -H "Host: ${HEALTH_HOST}" "$HEALTH_URL")" &&
        printf '%s' "$RESPONSE" | python3 -c '
 import json
 import sys
