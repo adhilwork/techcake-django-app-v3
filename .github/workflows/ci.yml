@@ -83,7 +83,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::545931886180:role/techcake-dev-github-deploy-role
+          role-to-assume: arn:aws:iam::043282381385:role/techcake-dev-github-deploy-role
           aws-region: ap-south-1
 
       - name: Login to ECR
@@ -122,7 +122,7 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::545931886180:role/techcake-dev-github-deploy-role
+          role-to-assume: arn:aws:iam::043282381385:role/techcake-dev-github-deploy-role
           aws-region: ap-south-1
           role-duration-seconds: 7200
 
@@ -131,7 +131,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          IMAGE_URI="545931886180.dkr.ecr.ap-south-1.amazonaws.com/techcake-django-app-v3:${GITHUB_SHA}"
+          IMAGE_URI="043282381385.dkr.ecr.ap-south-1.amazonaws.com/techcake-django-app-v3:${GITHUB_SHA}"
 
           printf '%s\n' "$IMAGE_URI" > image_uri.txt
           chmod +x scripts/*.sh
@@ -144,7 +144,7 @@ jobs:
       - name: Upload revision to S3
         run: |
           aws s3 cp deployment.zip \
-            "s3://tc-0054-django2-files-2026/codedeploy/${GITHUB_SHA}.zip"
+            "s3://techcake-django-files-043282381385-ap-south-1/codedeploy/${GITHUB_SHA}.zip"
 
       - name: Start Dev CodeDeploy Blue Green deployment
         id: deploy
@@ -155,7 +155,7 @@ jobs:
           DEPLOYMENT_ID=$(aws deploy create-deployment \
             --application-name techcake-dev-app \
             --deployment-group-name techcake-dev-blue-green \
-            --revision "{\"revisionType\":\"S3\",\"s3Location\":{\"bucket\":\"tc-0054-django2-files-2026\",\"key\":\"codedeploy/${GITHUB_SHA}.zip\",\"bundleType\":\"zip\"}}" \
+            --revision "{\"revisionType\":\"S3\",\"s3Location\":{\"bucket\":\"techcake-django-files-043282381385-ap-south-1\",\"key\":\"codedeploy/${GITHUB_SHA}.zip\",\"bundleType\":\"zip\"}}" \
             --file-exists-behavior OVERWRITE \
             --description "Dev deployment ${GITHUB_SHA}" \
             --query 'deploymentId' \
