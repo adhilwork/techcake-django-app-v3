@@ -2,7 +2,7 @@
 set -euo pipefail
 
 AWS_REGION="ap-south-1"
-ECR_REGISTRY="545931886180.dkr.ecr.ap-south-1.amazonaws.com"
+ECR_REGISTRY="043282381385.dkr.ecr.ap-south-1.amazonaws.com"
 IMAGE_FILE="/opt/techcake-deploy/image_uri.txt"
 ENV_FILE="/etc/techcake/app.env"
 
@@ -18,7 +18,7 @@ fi
 
 IMAGE_URI="$(tr -d '[:space:]' < "$IMAGE_FILE")"
 
-if [[ ! "$IMAGE_URI" =~ ^545931886180\.dkr\.ecr\.ap-south-1\.amazonaws\.com/techcake-django-app-v3:[a-f0-9]{40}$ ]]; then
+if [[ ! "$IMAGE_URI" =~ ^043282381385\.dkr\.ecr\.ap-south-1\.amazonaws\.com/techcake-django-app-v3:[a-f0-9]{40}$ ]]; then
     echo "ERROR: Invalid ECR image URI: $IMAGE_URI"
     exit 1
 fi
