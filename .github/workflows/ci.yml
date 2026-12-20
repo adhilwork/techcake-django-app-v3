@@ -144,7 +144,7 @@ jobs:
       - name: Upload revision to S3
         run: |
           aws s3 cp deployment.zip \
-            "s3://tc-0054-django2-files-2026/codedeploy/${GITHUB_SHA}.zip"
+            "s3://techcake-django-files-043282381385-ap-south-1/codedeploy/${GITHUB_SHA}.zip"
 
       - name: Start Dev CodeDeploy Blue Green deployment
         id: deploy
@@ -155,7 +155,7 @@ jobs:
           DEPLOYMENT_ID=$(aws deploy create-deployment \
             --application-name techcake-dev-app \
             --deployment-group-name techcake-dev-blue-green \
-            --revision "{\"revisionType\":\"S3\",\"s3Location\":{\"bucket\":\"tc-0054-django2-files-2026\",\"key\":\"codedeploy/${GITHUB_SHA}.zip\",\"bundleType\":\"zip\"}}" \
+            --revision "{\"revisionType\":\"S3\",\"s3Location\":{\"bucket\":\"techcake-django-files-043282381385-ap-south-1\",\"key\":\"codedeploy/${GITHUB_SHA}.zip\",\"bundleType\":\"zip\"}}" \
             --file-exists-behavior OVERWRITE \
             --description "Dev deployment ${GITHUB_SHA}" \
             --query 'deploymentId' \
